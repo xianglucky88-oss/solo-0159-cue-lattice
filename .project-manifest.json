@@ -1,0 +1,460 @@
+{
+  "name": "窗轨对齐",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "__init__",
+      "responsibility": "维护公开库 API 和数据类型导出",
+      "paths": [
+        "cuelattice/__init__.py"
+      ]
+    },
+    {
+      "id": "alignment",
+      "responsibility": "绑定最佳路径、原始类别和区间输出",
+      "paths": [
+        "cuelattice/alignment.py"
+      ]
+    },
+    {
+      "id": "analysis",
+      "responsibility": "合成样本损失、状态后验和梯度",
+      "paths": [
+        "cuelattice/analysis.py"
+      ]
+    },
+    {
+      "id": "audit",
+      "responsibility": "以目标出现位置生成后验证据",
+      "paths": [
+        "cuelattice/audit.py"
+      ]
+    },
+    {
+      "id": "backward",
+      "responsibility": "计算从当前状态到合法终态的后缀概率",
+      "paths": [
+        "cuelattice/backward.py"
+      ]
+    },
+    {
+      "id": "batch",
+      "responsibility": "按计算组执行并还原逻辑样本次序",
+      "paths": [
+        "cuelattice/batch.py"
+      ]
+    },
+    {
+      "id": "batch_result",
+      "responsibility": "保存批次梯度归因与显式补零",
+      "paths": [
+        "cuelattice/batch_result.py"
+      ]
+    },
+    {
+      "id": "buckets",
+      "responsibility": "按有效长度生成确定性的物理组",
+      "paths": [
+        "cuelattice/buckets.py"
+      ]
+    },
+    {
+      "id": "budget",
+      "responsibility": "定义稠密格点、批次及穷举的计算预算",
+      "paths": [
+        "cuelattice/budget.py"
+      ]
+    },
+    {
+      "id": "collapse",
+      "responsibility": "将帧类别序列折叠为目标类别",
+      "paths": [
+        "cuelattice/collapse.py"
+      ]
+    },
+    {
+      "id": "comparison",
+      "responsibility": "计算标注窗保留的可行路径比率",
+      "paths": [
+        "cuelattice/comparison.py"
+      ]
+    },
+    {
+      "id": "differential",
+      "responsibility": "比较坐标正负扰动的损失变化",
+      "paths": [
+        "cuelattice/differential.py"
+      ]
+    },
+    {
+      "id": "emissions",
+      "responsibility": "集中生成帧发射权重并恢复类概率",
+      "paths": [
+        "cuelattice/emissions.py"
+      ]
+    },
+    {
+      "id": "errors",
+      "responsibility": "区分输入、资源和结构不可行异常",
+      "paths": [
+        "cuelattice/errors.py"
+      ]
+    },
+    {
+      "id": "forward",
+      "responsibility": "以滚动前沿传播质量并归约合法终态",
+      "paths": [
+        "cuelattice/forward.py"
+      ]
+    },
+    {
+      "id": "gradient",
+      "responsibility": "将发射与条件占用差写成 logits 导数",
+      "paths": [
+        "cuelattice/gradient.py"
+      ]
+    },
+    {
+      "id": "graph",
+      "responsibility": "编译重复标签与空白转移的前驱后继关系",
+      "paths": [
+        "cuelattice/graph.py"
+      ]
+    },
+    {
+      "id": "input_batch",
+      "responsibility": "定义填充前缀和同一批次身份约束",
+      "paths": [
+        "cuelattice/input_batch.py"
+      ]
+    },
+    {
+      "id": "logarithms",
+      "responsibility": "稳定合并对数质量并表示零质量",
+      "paths": [
+        "cuelattice/logarithms.py"
+      ]
+    },
+    {
+      "id": "loss",
+      "responsibility": "以低表存储代价求单样本似然",
+      "paths": [
+        "cuelattice/loss.py"
+      ]
+    },
+    {
+      "id": "normalization",
+      "responsibility": "验证并稳定归一化帧 logits",
+      "paths": [
+        "cuelattice/normalization.py"
+      ]
+    },
+    {
+      "id": "occupancy",
+      "responsibility": "将出现位置质量合并到全词表",
+      "paths": [
+        "cuelattice/occupancy.py"
+      ]
+    },
+    {
+      "id": "oracle",
+      "responsibility": "以有界路径枚举给出独立比较依据",
+      "paths": [
+        "cuelattice/oracle.py"
+      ]
+    },
+    {
+      "id": "plan",
+      "responsibility": "绑定批次身份、格点成本和物理执行顺序",
+      "paths": [
+        "cuelattice/plan.py"
+      ]
+    },
+    {
+      "id": "posterior",
+      "responsibility": "将可达前缀和后缀合成帧后验",
+      "paths": [
+        "cuelattice/posterior.py"
+      ]
+    },
+    {
+      "id": "problem",
+      "responsibility": "在动态规划前绑定预算、发射、图和时窗",
+      "paths": [
+        "cuelattice/problem.py"
+      ]
+    },
+    {
+      "id": "reachability",
+      "responsibility": "核对必要帧数及受限图的结构可行性",
+      "paths": [
+        "cuelattice/reachability.py"
+      ]
+    },
+    {
+      "id": "reduction",
+      "responsibility": "维护损失与导数的相同缩放约定",
+      "paths": [
+        "cuelattice/reduction.py"
+      ]
+    },
+    {
+      "id": "segments",
+      "responsibility": "从连续状态推导目标位置半开区间",
+      "paths": [
+        "cuelattice/segments.py"
+      ]
+    },
+    {
+      "id": "utterance",
+      "responsibility": "绑定单条语句的有效帧、词表与标注",
+      "paths": [
+        "cuelattice/utterance.py"
+      ]
+    },
+    {
+      "id": "viterbi",
+      "responsibility": "选择最大权重且并列可重复的状态路径",
+      "paths": [
+        "cuelattice/viterbi.py"
+      ]
+    },
+    {
+      "id": "vocabulary",
+      "responsibility": "保护类别唯一性及空白身份",
+      "paths": [
+        "cuelattice/vocabulary.py"
+      ]
+    },
+    {
+      "id": "windows",
+      "responsibility": "按目标位置持有不可混用的时间窗",
+      "paths": [
+        "cuelattice/windows.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "likelihood",
+      "name": "边缘似然对照",
+      "module_ids": [
+        "loss",
+        "forward",
+        "graph",
+        "oracle",
+        "collapse"
+      ],
+      "entry": "score / enumerate_paths",
+      "success": "合法路径总质量与独立穷举一致",
+      "failure": "无合法终态触发 NoAlignment",
+      "steps": [
+        "样本构建邻接关系",
+        "合并合法终态并与独立穷举核对"
+      ],
+      "verification": "python3 -B example.py likelihood"
+    },
+    {
+      "id": "best_alignment",
+      "name": "最佳路径区间",
+      "module_ids": [
+        "alignment",
+        "viterbi",
+        "segments",
+        "graph",
+        "collapse"
+      ],
+      "entry": "align",
+      "success": "重复标签被空白分开且出现位置不串位",
+      "failure": "没有完整路径时拒绝返回区间",
+      "steps": [
+        "逐帧选择可达前驱",
+        "回溯并以位置切分区间"
+      ],
+      "verification": "python3 -B example.py best_alignment"
+    },
+    {
+      "id": "window_comparison",
+      "name": "约束保留质量",
+      "module_ids": [
+        "comparison",
+        "windows",
+        "reachability",
+        "loss",
+        "forward"
+      ],
+      "entry": "compare_windows",
+      "success": "质量比例在 0 和 1 之间，冲突时保留无窗参照",
+      "failure": "原序列本身无路径时向上报错",
+      "steps": [
+        "计算无窗目标质量",
+        "约束后重新计算并报告保留份额"
+      ],
+      "verification": "python3 -B example.py window_comparison"
+    },
+    {
+      "id": "occurrence_audit",
+      "name": "标注位置证据",
+      "module_ids": [
+        "audit",
+        "analysis",
+        "posterior",
+        "backward"
+      ],
+      "entry": "occurrence_evidence",
+      "success": "分别输出同名位置的质心、期望长度和峰值",
+      "failure": "时窗冲突无可发布的后验",
+      "steps": [
+        "对前后向质量求状态后验",
+        "按目标出现位置归纳帧证据"
+      ],
+      "verification": "python3 -B example.py occurrence_audit"
+    },
+    {
+      "id": "posterior_gradient",
+      "name": "导数及质量守恒",
+      "module_ids": [
+        "analysis",
+        "posterior",
+        "gradient",
+        "occupancy",
+        "differential"
+      ],
+      "entry": "analyze / finite_difference",
+      "success": "逐帧归一且差分符合实际梯度",
+      "failure": "非法坐标或不可行路径均拒绝",
+      "steps": [
+        "从前后向计算占用",
+        "合并类别后对照坐标差分"
+      ],
+      "verification": "python3 -B example.py posterior_gradient"
+    },
+    {
+      "id": "empty_target",
+      "name": "空目标与空有效轴",
+      "module_ids": [
+        "loss",
+        "alignment",
+        "analysis",
+        "graph",
+        "problem"
+      ],
+      "entry": "score / align / analyze",
+      "success": "空目标全为空白，空帧空目标损失为零",
+      "failure": "空帧非空目标产生 NoAlignment",
+      "steps": [
+        "编译只含空白状态的图",
+        "处理空时间轴或全部空白路径"
+      ],
+      "verification": "python3 -B example.py empty_target"
+    },
+    {
+      "id": "padded_batch",
+      "name": "填充批次归因",
+      "module_ids": [
+        "input_batch",
+        "plan",
+        "buckets",
+        "batch",
+        "batch_result"
+      ],
+      "entry": "evaluate_padded / plan_batch",
+      "success": "执行重排、原序输出、填充梯度置零",
+      "failure": "填充长度错误或输出预算不足时拒绝",
+      "steps": [
+        "按有效长度解绑输入",
+        "按物理组执行后恢复原序"
+      ],
+      "verification": "python3 -B example.py padded_batch"
+    },
+    {
+      "id": "batch_reduction",
+      "name": "批损失与梯度归约",
+      "module_ids": [
+        "batch",
+        "input_batch",
+        "reduction",
+        "batch_result",
+        "analysis"
+      ],
+      "entry": "evaluate_batch",
+      "success": "总和与均值在异长批次按样本数缩放",
+      "failure": "重复业务标识拒绝整批",
+      "steps": [
+        "审查样本身份及归约模式",
+        "按同一权重发布损失与梯度"
+      ],
+      "verification": "python3 -B example.py batch_reduction"
+    },
+    {
+      "id": "limits",
+      "name": "可预检计算上限",
+      "module_ids": [
+        "budget",
+        "plan",
+        "problem",
+        "oracle",
+        "batch_result"
+      ],
+      "entry": "plan_batch / score / enumerate_paths",
+      "success": "预算相等可通过，多一个单元拒绝",
+      "failure": "超预算快速抛出 BudgetExceeded",
+      "steps": [
+        "计算样本成本和批成本",
+        "独立检查路径枚举量和输出大小"
+      ],
+      "verification": "python3 -B example.py limits"
+    },
+    {
+      "id": "unreachable",
+      "name": "无路径的批次隔离",
+      "module_ids": [
+        "batch",
+        "problem",
+        "reachability",
+        "normalization",
+        "errors"
+      ],
+      "entry": "evaluate_batch / score",
+      "success": "批次异常带业务标识，非法分数有独立类型",
+      "failure": "任意样本无法对齐则不返回批结果",
+      "steps": [
+        "过滤输入错误",
+        "核对重复目标的结构最短长度"
+      ],
+      "verification": "python3 -B example.py unreachable"
+    },
+    {
+      "id": "tiny_probability",
+      "name": "极低路径质量验证",
+      "module_ids": [
+        "normalization",
+        "analysis",
+        "forward",
+        "oracle",
+        "gradient"
+      ],
+      "entry": "analyze / enumerate_paths",
+      "success": "有限损失与非零梯度同独立路径对照",
+      "failure": "真正不可行的图独立报错",
+      "steps": [
+        "归一时保留微小空白的对数质量",
+        "核对经必要分隔帧的路径"
+      ],
+      "verification": "python3 -B example.py tiny_probability"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "state_machine",
+      "capacity",
+      "error_propagation",
+      "scheduling",
+      "ranking_reorder",
+      "time_semantics",
+      "policy_rules",
+      "batch_transaction",
+      "lineage"
+    ]
+  }
+}

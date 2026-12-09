@@ -1,0 +1,56 @@
+{
+  "language": "Python 3.11.2",
+  "platform": "Linux",
+  "project_shape": "library",
+  "source_extensions": [
+    ".py"
+  ],
+  "testing": "deferred",
+  "build_command": "python3 -m compileall -q cuelattice example.py",
+  "workflow_checks": [
+    {
+      "workflow_id": "likelihood",
+      "command": "python3 -B example.py likelihood"
+    },
+    {
+      "workflow_id": "best_alignment",
+      "command": "python3 -B example.py best_alignment"
+    },
+    {
+      "workflow_id": "window_comparison",
+      "command": "python3 -B example.py window_comparison"
+    },
+    {
+      "workflow_id": "occurrence_audit",
+      "command": "python3 -B example.py occurrence_audit"
+    },
+    {
+      "workflow_id": "posterior_gradient",
+      "command": "python3 -B example.py posterior_gradient"
+    },
+    {
+      "workflow_id": "empty_target",
+      "command": "python3 -B example.py empty_target"
+    },
+    {
+      "workflow_id": "padded_batch",
+      "command": "python3 -B example.py padded_batch"
+    },
+    {
+      "workflow_id": "batch_reduction",
+      "command": "python3 -B example.py batch_reduction"
+    },
+    {
+      "workflow_id": "limits",
+      "command": "python3 -B example.py limits"
+    },
+    {
+      "workflow_id": "unreachable",
+      "command": "python3 -B example.py unreachable"
+    },
+    {
+      "workflow_id": "tiny_probability",
+      "command": "python3 -B example.py tiny_probability"
+    }
+  ]
+}
