@@ -3,10 +3,12 @@ from .occupancy import by_class
 from .problem import Problem
 
 
+def frame_gradient(states: tuple[int, ...], masses: tuple[float, ...],
+                   probabilities: tuple[float, ...]) -> tuple[float, ...]:
+    occupied = by_class(states, masses, len(probabilities))
+    return tuple(p - q for p, q in zip(probabilities, occupied, strict=True))
+
+
 def logits_gradient(problem: Problem, marginals: tuple[tuple[float, ...], ...]) -> tuple[tuple[float, ...], ...]:
-    gradients = []
-    for frame, masses in enumerate(marginals):
-        probabilities = problem.emissions.probabilities(frame)
-        occupied = by_class(problem.graph.classes, masses, len(probabilities))
-        gradients.append(tuple(p - q for p, q in zip(probabilities, occupied, strict=True)))
-    return tuple(gradients)
+    return tuple(frame_gradient(problem.graph.classes, masses, problem.emissions.probabilities(frame))
+                 for frame, masses in enumerate(marginals))

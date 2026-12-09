@@ -232,6 +232,62 @@
       "paths": [
         "cuelattice/windows.py"
       ]
+    },
+    {
+      "id": "packed/geometry",
+      "responsibility": "反向可完成与正向可抵达交集；记录真实规划检查量",
+      "paths": [
+        "cuelattice/packed/geometry.py"
+      ]
+    },
+    {
+      "id": "packed/prepared",
+      "responsibility": "为不可变样本绑定活跃格点和预算计费",
+      "paths": [
+        "cuelattice/packed/prepared.py"
+      ]
+    },
+    {
+      "id": "packed/messages",
+      "responsibility": "在相同活跃状态上计算前向和滚动后向消息",
+      "paths": [
+        "cuelattice/packed/messages.py"
+      ]
+    },
+    {
+      "id": "packed/analysis",
+      "responsibility": "保留稀疏状态后验并生成原类别坐标上的精确梯度",
+      "paths": [
+        "cuelattice/packed/analysis.py"
+      ]
+    },
+    {
+      "id": "packed/batch",
+      "responsibility": "预检作用于整批，按成本执行绑定计划并恢复提交顺序",
+      "paths": [
+        "cuelattice/packed/batch.py"
+      ]
+    },
+    {
+      "id": "timing/boundaries",
+      "responsibility": "将单一目标位置的路径按进入、驻留和离开分解",
+      "paths": [
+        "cuelattice/timing/boundaries.py"
+      ]
+    },
+    {
+      "id": "timing/intervals",
+      "responsibility": "在独立区间预算内重建合法起止组合的后验权重",
+      "paths": [
+        "cuelattice/timing/intervals.py"
+      ]
+    },
+    {
+      "id": "timing/distribution",
+      "responsibility": "对起点、终点及驻留时长的交集进行概率查询",
+      "paths": [
+        "cuelattice/timing/distribution.py"
+      ]
     }
   ],
   "workflows": [
@@ -252,7 +308,7 @@
         "样本构建邻接关系",
         "合并合法终态并与独立穷举核对"
       ],
-      "verification": "python3 -B example.py likelihood"
+      "verification": "python3 -B -m cuelattice likelihood"
     },
     {
       "id": "best_alignment",
@@ -271,7 +327,7 @@
         "逐帧选择可达前驱",
         "回溯并以位置切分区间"
       ],
-      "verification": "python3 -B example.py best_alignment"
+      "verification": "python3 -B -m cuelattice best_alignment"
     },
     {
       "id": "window_comparison",
@@ -290,7 +346,7 @@
         "计算无窗目标质量",
         "约束后重新计算并报告保留份额"
       ],
-      "verification": "python3 -B example.py window_comparison"
+      "verification": "python3 -B -m cuelattice window_comparison"
     },
     {
       "id": "occurrence_audit",
@@ -308,7 +364,7 @@
         "对前后向质量求状态后验",
         "按目标出现位置归纳帧证据"
       ],
-      "verification": "python3 -B example.py occurrence_audit"
+      "verification": "python3 -B -m cuelattice occurrence_audit"
     },
     {
       "id": "posterior_gradient",
@@ -327,7 +383,7 @@
         "从前后向计算占用",
         "合并类别后对照坐标差分"
       ],
-      "verification": "python3 -B example.py posterior_gradient"
+      "verification": "python3 -B -m cuelattice posterior_gradient"
     },
     {
       "id": "empty_target",
@@ -346,7 +402,7 @@
         "编译只含空白状态的图",
         "处理空时间轴或全部空白路径"
       ],
-      "verification": "python3 -B example.py empty_target"
+      "verification": "python3 -B -m cuelattice empty_target"
     },
     {
       "id": "padded_batch",
@@ -365,7 +421,7 @@
         "按有效长度解绑输入",
         "按物理组执行后恢复原序"
       ],
-      "verification": "python3 -B example.py padded_batch"
+      "verification": "python3 -B -m cuelattice padded_batch"
     },
     {
       "id": "batch_reduction",
@@ -384,7 +440,7 @@
         "审查样本身份及归约模式",
         "按同一权重发布损失与梯度"
       ],
-      "verification": "python3 -B example.py batch_reduction"
+      "verification": "python3 -B -m cuelattice batch_reduction"
     },
     {
       "id": "limits",
@@ -403,7 +459,7 @@
         "计算样本成本和批成本",
         "独立检查路径枚举量和输出大小"
       ],
-      "verification": "python3 -B example.py limits"
+      "verification": "python3 -B -m cuelattice limits"
     },
     {
       "id": "unreachable",
@@ -422,7 +478,7 @@
         "过滤输入错误",
         "核对重复目标的结构最短长度"
       ],
-      "verification": "python3 -B example.py unreachable"
+      "verification": "python3 -B -m cuelattice unreachable"
     },
     {
       "id": "tiny_probability",
@@ -441,7 +497,64 @@
         "归一时保留微小空白的对数质量",
         "核对经必要分隔帧的路径"
       ],
-      "verification": "python3 -B example.py tiny_probability"
+      "verification": "python3 -B -m cuelattice tiny_probability"
+    },
+    {
+      "id": "packed_training",
+      "name": "稀疏批计划与精确训练",
+      "entry": "plan_packed_batch / run_packed_batch",
+      "module_ids": [
+        "packed/geometry",
+        "packed/prepared",
+        "packed/messages",
+        "packed/analysis",
+        "packed/batch"
+      ],
+      "success": "稀疏计费放行紧预算的合法样本，返回相同损失和原序梯度",
+      "failure": "少一个逻辑单元拒绝整批；稠密参考在同样单样本预算下拒绝",
+      "steps": [
+        "预检每条样本并绑定活跃格点",
+        "按生产计划计算并与稠密结果核对"
+      ],
+      "verification": "python3 -B -m cuelattice packed_training"
+    },
+    {
+      "id": "packed_reachability",
+      "name": "结构裁剪和检查量",
+      "entry": "analyze_packed",
+      "module_ids": [
+        "packed/geometry",
+        "packed/prepared",
+        "packed/messages",
+        "packed/analysis",
+        "gradient"
+      ],
+      "success": "活跃状态与稠密正质量状态一致，稀疏坐标还原关联梯度",
+      "failure": "规划证据不足和缺少合法终态分别报预算错误、对齐错误",
+      "steps": [
+        "独立验证起终态条件",
+        "在边界预算下复核后验、导数及失败类型"
+      ],
+      "verification": "python3 -B -m cuelattice packed_reachability"
+    },
+    {
+      "id": "joint_timing",
+      "name": "起止区间联合后验",
+      "entry": "timing_distribution",
+      "module_ids": [
+        "packed/geometry",
+        "packed/messages",
+        "timing/boundaries",
+        "timing/intervals",
+        "timing/distribution"
+      ],
+      "success": "同名标签的位置不混淆，联合筛选与期望驻留匹配独立参考",
+      "failure": "区间输出超预算整体拒绝；极小但可达过渡保留有限对数概率",
+      "steps": [
+        "分解同一出现位置的进入、驻留和离开",
+        "核对起点与时长的联合事件及相互独立反例"
+      ],
+      "verification": "python3 -B -m cuelattice joint_timing"
     }
   ],
   "complexity": {

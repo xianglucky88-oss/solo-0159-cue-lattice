@@ -10,47 +10,59 @@
   "workflow_checks": [
     {
       "workflow_id": "likelihood",
-      "command": "python3 -B example.py likelihood"
+      "command": "python3 -B -m cuelattice likelihood"
     },
     {
       "workflow_id": "best_alignment",
-      "command": "python3 -B example.py best_alignment"
+      "command": "python3 -B -m cuelattice best_alignment"
     },
     {
       "workflow_id": "window_comparison",
-      "command": "python3 -B example.py window_comparison"
+      "command": "python3 -B -m cuelattice window_comparison"
     },
     {
       "workflow_id": "occurrence_audit",
-      "command": "python3 -B example.py occurrence_audit"
+      "command": "python3 -B -m cuelattice occurrence_audit"
     },
     {
       "workflow_id": "posterior_gradient",
-      "command": "python3 -B example.py posterior_gradient"
+      "command": "python3 -B -m cuelattice posterior_gradient"
     },
     {
       "workflow_id": "empty_target",
-      "command": "python3 -B example.py empty_target"
+      "command": "python3 -B -m cuelattice empty_target"
     },
     {
       "workflow_id": "padded_batch",
-      "command": "python3 -B example.py padded_batch"
+      "command": "python3 -B -m cuelattice padded_batch"
     },
     {
       "workflow_id": "batch_reduction",
-      "command": "python3 -B example.py batch_reduction"
+      "command": "python3 -B -m cuelattice batch_reduction"
     },
     {
       "workflow_id": "limits",
-      "command": "python3 -B example.py limits"
+      "command": "python3 -B -m cuelattice limits"
     },
     {
       "workflow_id": "unreachable",
-      "command": "python3 -B example.py unreachable"
+      "command": "python3 -B -m cuelattice unreachable"
     },
     {
       "workflow_id": "tiny_probability",
-      "command": "python3 -B example.py tiny_probability"
+      "command": "python3 -B -m cuelattice tiny_probability"
+    },
+    {
+      "workflow_id": "packed_training",
+      "command": "python3 -B -m cuelattice packed_training"
+    },
+    {
+      "workflow_id": "packed_reachability",
+      "command": "python3 -B -m cuelattice packed_reachability"
+    },
+    {
+      "workflow_id": "joint_timing",
+      "command": "python3 -B -m cuelattice joint_timing"
     }
   ]
 }
