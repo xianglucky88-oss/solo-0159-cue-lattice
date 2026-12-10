@@ -5,7 +5,7 @@ from itertools import groupby
 from math import exp, fsum
 
 from ..errors import BudgetExceeded
-from ..logarithms import ZERO
+from ..logarithms import ZERO, logsumexp
 from .boundaries import Boundary
 
 
@@ -36,7 +36,7 @@ def residence_prefix(run: tuple[Boundary, ...]) -> tuple[tuple[float, float], ..
 
 
 def assemble_intervals(points: tuple[Boundary, ...], log_mass: float, limit: int) -> tuple[Interval, ...]:
-    intervals = []
+    records: list[tuple[int, int, float]] = []
     for _, group in groupby(enumerate(points), key=lambda pair: pair[1].frame - pair[0]):
         run = tuple(point for _, point in group)
         ends = tuple(index for index, point in enumerate(run) if point.exit != ZERO)
@@ -45,7 +45,7 @@ def assemble_intervals(points: tuple[Boundary, ...], log_mass: float, limit: int
             if first.entry == ZERO:
                 continue
             offset = bisect_left(ends, start)
-            if len(intervals) + len(ends) - offset > limit:
+            if len(records) + len(ends) - offset > limit:
                 raise BudgetExceeded(f"timing distribution exceeds {limit} intervals")
             for index in range(offset, len(ends)):
                 last = ends[index]
@@ -53,5 +53,13 @@ def assemble_intervals(points: tuple[Boundary, ...], log_mass: float, limit: int
                 after, after_residual = cumulative[last + 1]
                 relative = fsum((first.entry, after, after_residual, -before, -before_residual,
                                  run[last].exit, -log_mass))
-                intervals.append(Interval(first.frame, run[last].frame + 1, min(0.0, relative)))
-    return tuple(intervals)
+                records.append((first.frame, run[last].frame + 1, relative))
+    # Every complete path contributes exactly one [start, stop) interval for the
+    # queried occurrence, so the assembled masses partition the problem mass.
+    # Normalize against the assembled log masses themselves: cancelling them
+    # against the independently rolled forward total leaves a few ULPs of
+    # residue at very large log magnitudes, which could push a near-certain
+    # interval posterior past the required absolute tolerance.
+    normalizer = logsumexp(raw for _, _, raw in records)
+    return tuple(Interval(start, stop, min(0.0, raw - normalizer))
+                 for start, stop, raw in records)
