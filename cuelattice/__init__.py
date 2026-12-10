@@ -12,6 +12,24 @@ from .errors import BudgetExceeded, InputError, NoAlignment
 from .input_batch import PaddedSample
 from .loss import score
 from .oracle import OracleResult, enumerate_paths
+from .pairing import (
+    EndpointReport,
+    Manuscript,
+    PairingBatch,
+    PairingBatchResult,
+    PairingInfeasible,
+    PairingReport,
+    PairingResult,
+    Recording,
+    RecordingGradient,
+    analyze_pairing,
+    evaluate_pairing,
+    evaluate_pairing_batch,
+    pair_batch,
+    pair_recordings,
+    pairing_report,
+    solve_pairing,
+)
 from .plan import BatchPlan, plan_batch
 from .segments import Segment
 from .utterance import Utterance
@@ -22,6 +40,11 @@ __all__ = [
     "Alignment", "Analysis", "BatchItem", "BatchPlan", "BatchResult", "Budget",
     "BudgetExceeded", "InputError", "NoAlignment", "OccurrenceEvidence", "OracleResult",
     "PaddedSample", "Segment", "Utterance", "Vocabulary", "Window", "WindowComparison",
-    "align", "analyze", "collapse", "compare_windows", "enumerate_paths", "evaluate_batch",
-    "evaluate_padded", "finite_difference", "occurrence_evidence", "plan_batch", "score",
+    "EndpointReport", "Manuscript", "PairingBatch", "PairingBatchResult",
+    "PairingInfeasible", "PairingReport", "PairingResult", "Recording",
+    "RecordingGradient",
+    "align", "analyze", "analyze_pairing", "collapse", "compare_windows", "enumerate_paths",
+    "evaluate_batch", "evaluate_pairing", "evaluate_pairing_batch", "evaluate_padded",
+    "finite_difference", "occurrence_evidence", "pair_batch", "pair_recordings", "pairing_report",
+    "plan_batch", "score", "solve_pairing",
 ]

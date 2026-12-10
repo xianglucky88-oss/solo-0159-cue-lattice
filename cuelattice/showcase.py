@@ -5,9 +5,10 @@ from dataclasses import asdict, replace
 from math import fsum, isclose, isfinite, log
 
 from . import (
-    Budget, BudgetExceeded, InputError, NoAlignment, PaddedSample, Utterance,
-    Vocabulary, Window, align, analyze, collapse, compare_windows, enumerate_paths,
-    evaluate_batch, evaluate_padded, finite_difference, occurrence_evidence, plan_batch, score,
+    Budget, BudgetExceeded, InputError, NoAlignment, PairingInfeasible, PaddedSample,
+    Recording, Manuscript, Utterance, Vocabulary, Window, align, analyze, collapse,
+    compare_windows, enumerate_paths, evaluate_batch, evaluate_pairing, evaluate_padded,
+    finite_difference, occurrence_evidence, pairing_report, plan_batch, score,
 )
 
 from .packed import analyze_packed, plan_packed_batch, run_packed_batch
@@ -181,9 +182,104 @@ def joint_timing():
             "期望驻留": measured, "极小路径的对数概率": tiny, "区间容量拒绝": capped}
 
 
+def pairing():
+    """Lost recording/manuscript pairing with a shared biased clock offset."""
+    vocab = Vocabulary(("空白", "松", "岩", "声"))
+    recordings = (
+        Recording("录音-0", (
+            (0.2, 1.8, -0.6, 0.1), (1.1, -0.4, 0.7, -0.2), (0.0, 0.0, 0.0, 0.0),
+            (-0.8, 0.9, 0.3, 1.2), (0.5, -1.1, 0.8, -0.3)), endpoint="端-A"),
+        Recording("录音-1", (
+            (0.9, -0.7, 1.4, 0.2), (-0.3, 1.2, -0.9, 0.6), (0.4, 0.5, -1.3, 0.8),
+            (1.0, 0.1, 0.2, -1.0)), endpoint="端-B"),
+        Recording("录音-2", (
+            (-0.5, 0.6, 1.1, -0.2), (0.8, -1.2, 0.4, 0.9), (0.1, 0.3, -0.6, 1.4),
+            (-1.0, 0.7, 0.2, -0.5), (0.6, -0.2, 1.0, 0.3), (-0.3, 1.1, -0.8, 0.5)),
+            endpoint="端-A"),
+    )
+    shared_windows = (Window(0, 0, 2), Window(1, 2, 4))
+    manuscripts = (
+        Manuscript("稿件-松", (1, 2), shared_windows),
+        Manuscript("稿件-岩", (3,), (Window(0, 1, 4),)),
+        Manuscript("稿件-松-身份副本", (1, 2), shared_windows),
+    )
+    offsets = (-1, 0, 1)
+    result = evaluate_pairing(recordings, manuscripts, offsets, vocab)
+
+    for row in result.posteriors:
+        assert isclose(fsum(row), 1.0, abs_tol=1e-12)
+    duplicate_diff = max(abs(result.posteriors[i][0] - result.posteriors[i][2])
+                         for i in range(len(recordings)))
+    assert duplicate_diff == 0.0
+    for gradient in result.gradients:
+        for row in gradient:
+            assert abs(fsum(row)) < 1e-12
+
+    def nll_at(recording_index, frame, label, value):
+        rows = [list(row) for row in recordings[recording_index].scores]
+        rows[frame] = list(rows[frame])
+        rows[frame][label] = value
+        changed = Recording(recordings[recording_index].key,
+                            tuple(tuple(row) for row in rows),
+                            recordings[recording_index].endpoint)
+        new_recordings = list(recordings)
+        new_recordings[recording_index] = changed
+        return evaluate_pairing(new_recordings, manuscripts, offsets, vocab).nll
+
+    fd_residuals = []
+    for i, frame, label in ((0, 1, 1), (2, 3, 2)):
+        base = recordings[i].scores[frame][label]
+        step = 1e-4
+        finite_diff = (nll_at(i, frame, label, base + step)
+                       - nll_at(i, frame, label, base - step)) / (2 * step)
+        fd_residuals.append(abs(finite_diff - result.gradients[i][frame][label]))
+    assert max(fd_residuals) < 1e-6
+
+    # Same-clock offsets can leave every complete pairing impossible even
+    # though individual cells are feasible; the batch must be reported as such.
+    unsolvable_vocab = Vocabulary(("空白", "a", "b"))
+    unsolvable_records = (
+        Recording("无解-录音-0", ((0.0, 1.0, -1.0),) * 5, endpoint="端-A"),
+        Recording("无解-录音-1", ((0.0, -1.0, 1.0),) * 5, endpoint="端-B"),
+    )
+    unsolvable_manuscripts = (
+        Manuscript("时钟-A", (1,), (Window(0, 2, 5),)),
+        Manuscript("时钟-B", (2,), (Window(0, 0, 2),)),
+    )
+    report = pairing_report(unsolvable_records, unsolvable_manuscripts, (-2, 2),
+                            unsolvable_vocab)
+    assert not report.solvable and isinstance(report.error, PairingInfeasible)
+
+    return {
+        "逻辑批": "3 录音 x 3 稿件（含内容与时间窗相同、身份不同的副本），偏移集合 (-1,0,1)",
+        "整批负对数似然": result.nll,
+        "规范偏移顺序": list(result.offsets),
+        "共同偏移后验": list(result.offset_posteriors),
+        "录音顺序": list(result.recording_keys),
+        "稿件顺序": list(result.manuscript_keys),
+        "每条录音的稿件配对后验": [list(row) for row in result.posteriors],
+        "各录音原始帧分数梯度": [[list(row) for row in gradient] for gradient in result.gradients],
+        "所属端梯度路由": [
+            {"端": report.endpoint, "录音": [item.key for item in report.recordings]}
+            for report in result.endpoint_reports
+        ],
+        "可行完整组合数": result.feasible_combo_count,
+        "完整组合总数": result.combo_count,
+        "每个偏移的可行排列数": list(result.feasible_per_offset),
+        "同内容不同身份后验最大差": duplicate_diff,
+        "梯度有限差分最大残差": max(fd_residuals),
+        "整批无解报告": {
+            "可解": report.solvable,
+            "原因": str(report.error),
+            "每个偏移的可行排列数": list(report.error.feasible_per_offset),
+        },
+    }
+
+
 WORKFLOWS = {work.__name__: work for work in (likelihood, best_alignment, window_comparison,
              occurrence_audit, posterior_gradient, empty_target, padded_batch, batch_reduction,
-             limits, unreachable, tiny_probability, packed_training, packed_reachability, joint_timing)}
+             limits, unreachable, tiny_probability, packed_training, packed_reachability,
+             joint_timing, pairing)}
 
 
 def main():
