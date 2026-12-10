@@ -32,6 +32,26 @@ print(analyze(utterance).gradient)
 
 `enumerate_paths` 和 `finite_difference` 可用小样本核对路径质量和梯度。示例演示实际接口及代表性边界，自动化测试套件暂缓。详见 [产品规格](PROJECT_SPEC.md)。
 
+## 整批空白总数约束
+
+```python
+from cuelattice.blanktotal import (
+    BlankCountError, blank_total_worker, combine_messages, evaluate_blank_total,
+)
+
+# 每个工作端只导出空白计数多项式，原始帧分数留在本端。
+workers = (blank_total_worker(first), blank_total_worker(second))
+polynomial = combine_messages(worker.message() for worker in workers)
+result = evaluate_blank_total((first, second), target_blank=3)
+
+for item in result.items:
+    item.key          # 按样本身份归因
+    item.gradient     # 仅由持有该样本原始帧的工作端算出
+result.padded_gradients((6, 5))  # 填充帧补零，且不计入空白总数
+```
+
+质检只保留整批有效帧中 CTC 空白的总数。损失对“满足逐条标注、时间窗且整批空白数恰好等于目标值”的全部对齐组合求和；工作端以带空白计数维的前后向 DP 产出多项式，协调端在对数域卷积合并，再把整批对数配分函数和其余身份的补集多项式交回各端求梯度。改变划批或归并顺序后，损失与按身份核对的梯度相对同一逻辑批的独立参考值绝对误差不超过 `1e-9`。局部均可对齐但整批总数无法满足时抛出 `BlankCountError`。
+
 ## 稀疏训练与目标时序
 
 ```python

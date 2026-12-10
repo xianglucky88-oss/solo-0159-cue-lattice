@@ -12,6 +12,7 @@ from . import (
 
 from .packed import analyze_packed, plan_packed_batch, run_packed_batch
 from .timing import timing_distribution
+from .blanktotal import BlankCountError, blank_total_worker, combine_messages, evaluate_blank_total
 
 VOCAB = Vocabulary(("静音", "松", "岩"))
 SAMPLE = Utterance("松松", VOCAB, ((0, 2, -1), (2, 0, -1), (0, 2, -1), (1, 1, -1)),
@@ -181,9 +182,37 @@ def joint_timing():
             "期望驻留": measured, "极小路径的对数概率": tiny, "区间容量拒绝": capped}
 
 
+def global_blank_total():
+    first = Utterance("全局-甲", VOCAB,
+                      ((0.0, 1.0, -1.0), (1.0, 0.0, -1.0), (0.0, 1.5, -1.0), (0.5, 0.5, -1.0)),
+                      (1,))
+    second = Utterance("全局-乙", VOCAB,
+                       ((0.2, 0.8, -2.0), (1.2, -0.3, -2.0), (-0.4, 1.0, -2.0)),
+                       (1, 2), (Window(0, 0, 2), Window(1, 1, 3)))
+    workers = (blank_total_worker(first), blank_total_worker(second))
+    polynomial = combine_messages(tuple(worker.message() for worker in workers))
+    target = min(polynomial) + 1
+    result = evaluate_blank_total((first, second), target)
+    # Reordering the physical batch must preserve identity-attributed gradients.
+    moved = evaluate_blank_total((second, first), target)
+    by_key = {item.key: item for item in moved.items}
+    for item in result.items:
+        for row_a, row_b in zip(item.gradient, by_key[item.key].gradient, strict=True):
+            assert all(isclose(a, b, abs_tol=1e-12) for a, b in zip(row_a, row_b, strict=True))
+    impossible = expected_exception(BlankCountError,
+                                    lambda: evaluate_blank_total((first, second), max(polynomial) + 1))
+    return {"整批空白总数": target, "批损失": result.loss,
+            "可达范围": [min(polynomial), max(polynomial)],
+            "逐条标识": [item.key for item in result.items],
+            "重排后损失一致": isclose(moved.loss, result.loss, abs_tol=1e-12),
+            "整批无解": impossible}
+
+
 WORKFLOWS = {work.__name__: work for work in (likelihood, best_alignment, window_comparison,
              occurrence_audit, posterior_gradient, empty_target, padded_batch, batch_reduction,
-             limits, unreachable, tiny_probability, packed_training, packed_reachability, joint_timing)}
+             limits, unreachable, tiny_probability, packed_training, packed_reachability,
+             joint_timing, global_blank_total)}
+
 
 
 def main():
