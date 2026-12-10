@@ -11,6 +11,7 @@ from . import (
 )
 
 from .packed import analyze_packed, plan_packed_batch, run_packed_batch
+from .speaker_prior_demo import run_demo as run_speaker_prior_demo
 from .timing import timing_distribution
 
 VOCAB = Vocabulary(("静音", "松", "岩"))
@@ -181,15 +182,31 @@ def joint_timing():
             "期望驻留": measured, "极小路径的对数概率": tiny, "区间容量拒绝": capped}
 
 
+def speaker_prior():
+    report = run_speaker_prior_demo()
+    assert report["布局重排最大损失差"] < 1e-10
+    assert report["布局重排最大梯度差"] < 1e-10
+    assert report["有限差分最大误差"] < 1e-7
+    assert report["填充帧检查"] is True
+    return report
+
+
 WORKFLOWS = {work.__name__: work for work in (likelihood, best_alignment, window_comparison,
              occurrence_audit, posterior_gradient, empty_target, padded_batch, batch_reduction,
-             limits, unreachable, tiny_probability, packed_training, packed_reachability, joint_timing)}
+             limits, unreachable, tiny_probability, packed_training, packed_reachability,
+             joint_timing, speaker_prior)}
 
 
 def main():
     parser = argparse.ArgumentParser(description="运行窗轨对齐示例")
-    parser.add_argument("workflow", choices=("all", *WORKFLOWS), nargs="?", default="all")
-    name = parser.parse_args().workflow
+    aliases = {
+        "speaker-prior": "speaker_prior",
+        "prior-correction": "speaker_prior",
+        "speaker-prior-correction": "speaker_prior",
+    }
+    parser.add_argument("workflow", choices=("all", *WORKFLOWS, *aliases), nargs="?", default="all")
+    args = parser.parse_args()
+    name = aliases.get(args.workflow, args.workflow)
     selected = WORKFLOWS if name == "all" else {name: WORKFLOWS[name]}
     for key, run in selected.items():
         print(json.dumps({"workflow": key, "result": run()}, ensure_ascii=False, allow_nan=False))
