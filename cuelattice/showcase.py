@@ -5,9 +5,11 @@ from dataclasses import asdict, replace
 from math import fsum, isclose, isfinite, log
 
 from . import (
-    Budget, BudgetExceeded, InputError, NoAlignment, PaddedSample, Utterance,
-    Vocabulary, Window, align, analyze, collapse, compare_windows, enumerate_paths,
-    evaluate_batch, evaluate_padded, finite_difference, occurrence_evidence, plan_batch, score,
+    Budget, BudgetExceeded, InputError, NoAlignment, NoCommonExplanation, PaddedSample,
+    Recording, RecordingSegment, Utterance, Vocabulary, Window, align, analyze,
+    analyze_recording, collapse, compare_windows, enumerate_paths, evaluate_batch,
+    evaluate_padded, evaluate_recordings, evaluate_segments, finite_difference,
+    occurrence_evidence, plan_batch, score,
 )
 
 from .packed import analyze_packed, plan_packed_batch, run_packed_batch
@@ -181,15 +183,124 @@ def joint_timing():
             "期望驻留": measured, "极小路径的对数概率": tiny, "区间容量拒绝": capped}
 
 
+def recording_overlap():
+    """Recording-identity joint loss for overlapping segments with shared categories."""
+    vocab = Vocabulary(("空白", "松", "岩"))
+    clip_a = RecordingSegment(
+        "clip-a", "车站-01", vocab,
+        ((0.0, 2.0, -1.0), (1.0, 0.5, -2.0)), (1,), 0, 2,
+    )
+    clip_b = RecordingSegment(
+        "clip-b", "车站-01", vocab,
+        ((-1.0, 0.0, 2.0), (0.5, -1.0, 1.0)), (2,), 1, 3,
+    )
+    clip_c = RecordingSegment(
+        "clip-c", "车站-01", vocab,
+        ((0.0, 1.5, -0.5), (0.2, 0.0, 1.8), (-0.8, 1.2, 0.4)),
+        (1, 2), 0, 3,
+    )
+    recording = Recording("车站-01", (clip_a, clip_b, clip_c))
+    result = evaluate_recordings([recording], reduction="mean")
+    analysis = analyze_recording(recording)
+    assert result.recording_losses == {"车站-01": analysis.loss}
+    assert analysis.loss > 0
+    assert analysis.agreement_loss > 0
+    assert analysis.loss > analysis.agreement_loss  # primary adds per-segment CTC losses
+
+    # 拆散并任意重排：平坦片段列表必须给出相同的录音损失、批损失和身份梯度。
+    scattered = evaluate_segments((clip_c, clip_a, clip_b), reduction="mean")
+    assert isclose(scattered.loss, result.loss, abs_tol=1e-12)
+    rearrangement_error = max(
+        abs(x - y)
+        for sid in result.gradients
+        for row_a, row_b in zip(result.gradient_for(sid), scattered.gradient_for(sid), strict=True)
+        for x, y in zip(row_a, row_b, strict=True)
+    )
+    assert rearrangement_error < 1e-12
+
+    # 无共同源帧的片段之间没有重叠约束：条件一致惩罚及其梯度为零；
+    # 主录音损失退化为各片段独立 CTC 损失之和。
+    quiet_a = RecordingSegment("quiet-a", "安静路段", vocab, ((0.0, 0.0, 0.0),) * 2, (1,), 0, 2)
+    quiet_b = RecordingSegment("quiet-b", "安静路段", vocab, ((0.0, 0.0, 0.0),), (2,), 5, 6)
+    quiet = evaluate_recordings([Recording("安静路段", (quiet_a, quiet_b))])
+    quiet_item = quiet.recording("安静路段")
+    assert quiet_item.agreement_loss == 0.0
+    assert all(abs(value) < 1e-14
+               for grad in quiet.agreement_gradients.values() for row in grad for value in row)
+    assert isclose(quiet.loss, fsum(sg.segment_loss for sg in quiet_item.segments), abs_tol=1e-12)
+
+    # 共同帧上被迫采用互异类别且无松弛路径：指出对应原录音。
+    clash_a = RecordingSegment("clash-a", "冲突录音", vocab, ((0.0, 5.0, 0.0),), (1,), 0, 1)
+    clash_b = RecordingSegment("clash-b", "冲突录音", vocab, ((0.0, 0.0, 5.0),), (2,), 0, 1)
+    clash_message = expected_exception(
+        NoCommonExplanation,
+        lambda: evaluate_recordings([Recording("冲突录音", (clash_a, clash_b))]),
+    )
+    assert "冲突录音" in clash_message
+
+    # 中心差分核对按片段身份返回的批损失梯度（单录音 mean 缩放为 1）。
+    target_segment = clip_b
+    sid = target_segment.segment_id
+    frame, category, step = 0, 2, 1e-6
+    base = [list(row) for row in target_segment.scores]
+
+    def batch_loss_with(value):
+        rows = [list(row) for row in base]
+        rows[frame][category] = value
+        replacement = RecordingSegment(
+            sid, "车站-01", vocab, tuple(tuple(row) for row in rows),
+            target_segment.target, target_segment.start, target_segment.stop,
+            target_segment.windows, target_segment.frame_rate,
+        )
+        return evaluate_recordings([Recording("车站-01", (clip_a, replacement, clip_c))]).loss
+
+    finite_difference = abs(
+        (batch_loss_with(base[frame][category] + step)
+         - batch_loss_with(base[frame][category] - step)) / (2 * step)
+        - result.gradient_for(sid)[frame][category]
+    )
+    assert finite_difference < 2e-7
+
+    return {
+        "录音": "车站-01",
+        "片段数": 3,
+        "录音损失": result.loss,
+        "重叠一致惩罚": analysis.agreement_loss,
+        "重排最大梯度差": rearrangement_error,
+        "无重叠条件惩罚": quiet_item.agreement_loss,
+        "无重叠主损失": quiet.loss,
+        "矛盾录音报错": clash_message,
+        "有限差分最大差": finite_difference,
+        "片段梯度": {
+            item.segment_id: [[round(value, 12) for value in row] for row in item.gradient]
+            for item in result.recordings[0].segments
+        },
+    }
+
+
 WORKFLOWS = {work.__name__: work for work in (likelihood, best_alignment, window_comparison,
              occurrence_audit, posterior_gradient, empty_target, padded_batch, batch_reduction,
-             limits, unreachable, tiny_probability, packed_training, packed_reachability, joint_timing)}
+             limits, unreachable, tiny_probability, packed_training, packed_reachability, joint_timing,
+             recording_overlap)}
+
+WORKFLOW_ALIASES = {
+    "recording": "recording_overlap",
+    "recordings": "recording_overlap",
+    "overlap": "recording_overlap",
+    "overlap_recording": "recording_overlap",
+    "joint_recording": "recording_overlap",
+    "recording_joint": "recording_overlap",
+    "joint_overlap": "recording_overlap",
+    "recording_loss": "recording_overlap",
+    "recording_overlap_reference": "recording_overlap",
+}
 
 
 def main():
     parser = argparse.ArgumentParser(description="运行窗轨对齐示例")
-    parser.add_argument("workflow", choices=("all", *WORKFLOWS), nargs="?", default="all")
+    parser.add_argument("workflow", choices=("all", *WORKFLOWS, *WORKFLOW_ALIASES), nargs="?", default="all")
     name = parser.parse_args().workflow
+    name = WORKFLOW_ALIASES.get(name, name)
     selected = WORKFLOWS if name == "all" else {name: WORKFLOWS[name]}
     for key, run in selected.items():
         print(json.dumps({"workflow": key, "result": run()}, ensure_ascii=False, allow_nan=False))
