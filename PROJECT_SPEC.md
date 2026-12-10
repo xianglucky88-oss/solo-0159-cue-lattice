@@ -38,3 +38,12 @@
 - 有效轴非空时，稀疏工作单元为活跃状态格点数加帧数乘词表维度。空有效轴仍以 `1 + 词表维度` 向预算计费。预算限额按逻辑单元计，规划检查量另计。样本与整批预算在数值执行前检查。批计划绑定不可变输入与拓扑，执行按成本升序，同成本保持提交顺序。结果始终按调用方顺序返回。若分数不合法，执行阶段抛出 `InputError`，批次不返回部分结果。
 - 数值执行只在已规划状态上递推。前向消息按帧保存，训练的后向消息滚动更新。空白和重复标签复用共同图契约。稀疏占用保留状态 ID，输出梯度仍覆盖原词表维度，与稠密路径的数值语义相同。
 - `cuelattice.timing` 对固定目标位置给出所有合法非空区间的条件对数概率。每条完整路径对该位置恰好贡献一个 `[start, stop)`。结果按起点再按结束点升序。起点、结束点和时长的联合筛选由同一分布求和，无合法区间时对数概率为负无穷。有效但极小的概率可继续在对数域中使用。完整区间分布可随时间轴二次增长，超过独立的 `interval_limit` 时整体拒绝。此接口使用上述稀疏规划与消息，并为该目标位置累积入边、驻留和出边的概率。
+
+## 跨端双词位联合起点（`cuelattice.duet`）
+
+- 教师端与学生端是同一录音时钟上的两个 `WorkerEnd`，按 `(recording_id, version)` 配对；两端各有帧分数（原始整数/浮点 logits，绝对值至多 1,000,000）、严格递增的整纳秒帧左端时间、同一稿件目标序列与各自的 `TimeWindow(position, start_ns, stop_ns)`。公共半开时间段 `ClockSegment [start_ns, stop_ns)` 覆盖全部有效帧左端；越界、非整纳秒或非递增左端在构造时抛 `InputError`。窗口与时间段均为半开，左端恰落内部下边界的帧是右侧首帧，归该窗。
+- 两个查询词位以转写位置索引 `positions=(i,j)` 区分，允许同标签（图中 `2*position+1` 状态各自独立），轴顺序随调用顺序；生产计算按位置升序做带标记前向 DP：以较早词位的首入帧为坐标标签，在读出较晚词位首入事件时组装全部联合格 `(a,b)` 的对数质量，再乘以后向后缀；归一化常数为合法终态总质量。不生成路径清单，时间复杂度为格点乘以存活起点坐标数，输出为稀疏 `JointCell`（含帧轴与 `(time_a_ns, time_b_ns)` 共享格键）。
+- 两端分布分别在各自合法对齐条件下归一化；跨端比较把帧格投影到纳秒时间对并按精确键合并。`KL(教师||学生)=Σ p_T(k) log(p_T(k)/p_S(k))` 用自然对数与 `fsum` 归约。教师在某键有正（对数域有限）质量而学生该键缺失即 `UnsupportedCell`，报告录音、版本与时间格；此时不发布 KL 与梯度。
+- 学生梯度是批损失对学生**原始有效帧分数**的精确导数：以合并格 KL 对各学生帧格对数质量的伴随种子 `p_S(c)-t_c`（`t_c=p_T(key)·p_S(c)/P_S(key)`）反向穿过后缀后向表、带标记 DP 与词位首入所用的标量前向表，再经逐帧 log-softmax Jacobian 回到 logits；同类别状态的伴随先按类别聚合。教师分数不参与求导且不被修改；`WorkerEnd.padded_gradient` 与批 `padded_gradients` 对填充行补零，形状与原分数张量一致。
+- 批次以 `plan_duet_batch`/`DuetBatchBuilder` 暴露 `BatchProgress`（总数、已配对、缺教师/缺学生键），缺配对可查看进度。`evaluate_duet_batch` 默认 `mean` 按录音等权（`sum` 为求和），单条 `DuetPairResult.kl/gradient` 保存每录音原值与未缩放梯度，批 `DuetBatchItem.gradient` 按 `1/N` 缩放。仅当清单齐备、两端均可解、且教师支撑被学生覆盖时 `DuetBatchResult.trainable` 为真并给出 `loss` 与 `gradient`；任一 `MissingPairBlocker`、`AlignmentBlocker(end=...)`、`SupportBlocker` 存在时 `loss/gradient` 为 `None`，本批不可训练、无可提交批梯度。输入形状/分数非法仍抛 `InputError`，不返回部分批结果。
+- 重排两端输入顺序、切分不同长度子批时，按键归因且录音等权，联合质量、批损失与梯度分别与独立穷举/差分参考在 1e-10、1e-9、1e-7 内一致；`scripts/verify_duet.py` 为该能力的独立核对脚本，`python -B -m cuelattice duet_joint` 为有界演示。兼容别名模块包括 `cuelattice.cross`、`cuelattice.pairing`、`cuelattice.teacher_student`、`cuelattice.joint_pair`、`cuelattice.duet_batch`、`cuelattice.duet_pair`、`cuelattice.cross_timing` 与 `cuelattice.timing.pair`。

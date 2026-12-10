@@ -1,6 +1,7 @@
 """Run bounded demonstrations through the same public APIs used by callers."""
 import argparse
 import json
+import random
 from dataclasses import asdict, replace
 from math import fsum, isclose, isfinite, log
 
@@ -12,6 +13,7 @@ from . import (
 
 from .packed import analyze_packed, plan_packed_batch, run_packed_batch
 from .timing import timing_distribution
+from .duet import ClockSegment, TimeWindow, WorkerEnd, evaluate_duet_batch, evaluate_duet_pair
 
 VOCAB = Vocabulary(("静音", "松", "岩"))
 SAMPLE = Utterance("松松", VOCAB, ((0, 2, -1), (2, 0, -1), (0, 2, -1), (1, 1, -1)),
@@ -181,9 +183,59 @@ def joint_timing():
             "期望驻留": measured, "极小路径的对数概率": tiny, "区间容量拒绝": capped}
 
 
+def duet_joint():
+    """Teacher/student two-slot joint starts on a shared nanosecond clock."""
+    duet_vocab = Vocabulary(("静音", "松", "岩"))
+    target = (1, 2)
+    segment = ClockSegment(0, 80_000_000)
+    # Teacher runs at 20 ms frames, student at 10 ms frames; ticks align.
+    teacher_times = tuple(i * 20_000_000 for i in range(4))
+    student_times = tuple(i * 10_000_000 for i in range(8))
+    rng = random.Random(20261210)
+    teacher_scores = tuple(tuple(round(rng.uniform(-2, 2), 4) for _ in range(3))
+                           for _ in teacher_times)
+    student_scores = tuple(tuple(round(rng.uniform(-2, 2), 4) for _ in range(3))
+                           for _ in student_times)
+    teacher = WorkerEnd("双词片段", "稿件-v3", duet_vocab, teacher_scores,
+                        teacher_times, target, segment, role="teacher")
+    student = WorkerEnd("双词片段", "稿件-v3", duet_vocab, student_scores,
+                        student_times, target, segment, role="student")
+    pair = evaluate_duet_pair(teacher, student, (0, 1))
+    assert pair.status == "ready" and pair.kl is not None and pair.kl >= 0
+    assert all(isclose(sum(row), 0.0, abs_tol=1e-12) for row in pair.gradient)
+    # A mismatched grid with unshared ticks is reported as unsupported cells.
+    mismatched_student = WorkerEnd(
+        "双词片段", "稿件-v3", duet_vocab,
+        tuple(tuple(0.0 for _ in range(3)) for _ in range(4)),
+        tuple(i * 25_000_000 for i in range(4)), target,
+        ClockSegment(0, 100_000_000), role="student")
+    blocked = evaluate_duet_pair(teacher, mismatched_student, (0, 1))
+    assert blocked.status == "unsupported_cells" and blocked.unsupported
+    batch = evaluate_duet_batch((teacher,), (student,), (0, 1))
+    assert batch.trainable and isclose(batch.loss, pair.kl, abs_tol=1e-12)
+    assert batch.gradient[0] == pair.gradient
+    from .duet import plan_duet_batch
+    plan = plan_duet_batch((teacher,), (student,), (0, 1))
+    assert plan.progress.complete
+    return {
+        "配对": [teacher.key.recording_id, teacher.key.version],
+        "教师格子": [
+            {"帧对": [cell.frame_a, cell.frame_b], "纳秒格": list(cell.time_key),
+             "概率": cell.probability}
+            for cell in pair.teacher.cells],
+        "学生格子数": len(pair.student.cells),
+        "教师到学生相对熵": pair.kl,
+        "梯度行和最大值": max(abs(sum(row)) for row in pair.gradient),
+        "不支持格子数": len(blocked.unsupported),
+        "批次损失": batch.loss,
+        "批次进度": {"总数": plan.progress.total, "已配对": plan.progress.paired},
+    }
+
+
 WORKFLOWS = {work.__name__: work for work in (likelihood, best_alignment, window_comparison,
              occurrence_audit, posterior_gradient, empty_target, padded_batch, batch_reduction,
-             limits, unreachable, tiny_probability, packed_training, packed_reachability, joint_timing)}
+             limits, unreachable, tiny_probability, packed_training, packed_reachability,
+             joint_timing, duet_joint)}
 
 
 def main():
