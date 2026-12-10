@@ -181,9 +181,15 @@ def joint_timing():
             "期望驻留": measured, "极小路径的对数概率": tiny, "区间容量拒绝": capped}
 
 
+def routing():
+    from .routing.demo import routing_demo
+    return routing_demo()
+
+
 WORKFLOWS = {work.__name__: work for work in (likelihood, best_alignment, window_comparison,
              occurrence_audit, posterior_gradient, empty_target, padded_batch, batch_reduction,
-             limits, unreachable, tiny_probability, packed_training, packed_reachability, joint_timing)}
+             limits, unreachable, tiny_probability, packed_training, packed_reachability, joint_timing,
+             routing)}
 
 
 def main():

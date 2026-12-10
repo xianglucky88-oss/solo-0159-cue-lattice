@@ -63,6 +63,10 @@
     {
       "workflow_id": "joint_timing",
       "command": "python3 -B -m cuelattice joint_timing"
+    },
+    {
+      "workflow_id": "routing",
+      "command": "python3 -B -m cuelattice routing"
     }
   ]
 }

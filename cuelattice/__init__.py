@@ -13,6 +13,14 @@ from .input_batch import PaddedSample
 from .loss import score
 from .oracle import OracleResult, enumerate_paths
 from .plan import BatchPlan, plan_batch
+from .routing import (
+    ChannelBundle, ChannelDeclaration, ChannelRouting, ChannelsNotReady,
+    NoCompleteRoute, RouteRecording, RoutingAnalysis, RoutingBatchError,
+    RoutingBatchItem, RoutingBatchResult, RoutingError, RoutingRequest,
+    RoutingFailure, StationBatchGradient, StationReport, StationSlotGradient,
+    TranscriptNoSolution, analyze_routing, build_recording, enumerate_routing_routes,
+    evaluate_routing_batch, routing_oracle, score_routing, solve_routing_request,
+)
 from .segments import Segment
 from .utterance import Utterance
 from .vocabulary import Vocabulary
@@ -24,4 +32,12 @@ __all__ = [
     "PaddedSample", "Segment", "Utterance", "Vocabulary", "Window", "WindowComparison",
     "align", "analyze", "collapse", "compare_windows", "enumerate_paths", "evaluate_batch",
     "evaluate_padded", "finite_difference", "occurrence_evidence", "plan_batch", "score",
+    # Multi-channel route compliance
+    "ChannelBundle", "ChannelDeclaration", "ChannelRouting", "ChannelsNotReady",
+    "NoCompleteRoute", "RouteRecording", "RoutingAnalysis", "RoutingBatchError",
+    "RoutingBatchItem", "RoutingBatchResult", "RoutingError", "RoutingRequest",
+    "RoutingFailure", "StationBatchGradient", "StationReport", "StationSlotGradient",
+    "TranscriptNoSolution", "analyze_routing", "build_recording",
+    "enumerate_routing_routes", "evaluate_routing_batch", "routing_oracle",
+    "score_routing", "solve_routing_request",
 ]
